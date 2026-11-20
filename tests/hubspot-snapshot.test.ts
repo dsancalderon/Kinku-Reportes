@@ -13,12 +13,12 @@ test('el cierre de HubSpot al 31 de octubre reconcilia ambas gráficas de 121 co
   assert.equal(data.contactStatus.at(-1)?.label, 'Cita efectiva');
 });
 
-test('HubSpot del 1 al 6 de noviembre reconcilia ambas gráficas de 37 contactos', () => {
+test('HubSpot del 1 al 20 de noviembre reconcilia ambas gráficas de 68 contactos', () => {
   const data = pekinHubspotNovember;
-  assert.equal(data.through, '2026-11-06');
-  assert.equal(data.totalContacts, 37);
-  assert.equal(data.lifecycle.reduce((total, item) => total + item.count, 0), 37);
-  assert.equal(data.contactStatus.reduce((total, item) => total + item.count, 0), 37);
-  assert.deepEqual(data.lifecycle.map(item => item.count), [19, 16, 2]);
-  assert.deepEqual(data.contactStatus.map(item => item.count), [15, 13, 4, 3, 2]);
+  assert.equal(data.through, '2026-11-20');
+  assert.equal(data.totalContacts, 68);
+  assert.equal(data.lifecycle.reduce((total, item) => total + item.count, 0), 68);
+  assert.equal(data.contactStatus.reduce((total, item) => total + item.count, 0), 68);
+  assert.deepEqual(data.lifecycle.map(item => item.count), [30, 29, 8, 1]);
+  assert.deepEqual(data.contactStatus.map(item => item.count), [40, 12, 6, 6, 3, 1]);
 });

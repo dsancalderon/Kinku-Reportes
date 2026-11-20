@@ -61,7 +61,7 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
     </div>
     <article className="panel hubspot-executive">
       <div className="panel-heading"><h3>Lectura ejecutiva · {data.month === '2026-10' ? 'cierre de octubre' : 'avance de noviembre'}</h3><span className="mini-tag">CORTE DE HUBSPOT</span></div>
-      <p>De los {data.totalContacts} contactos de {data.owner}, {mql} están calificados por marketing y {sql} por ventas{clients ? `; ${clients} figuran como clientes` : '; no figuran clientes en esta captura'}. Por estado, hay {hotLeads} leads calientes y {scheduledAppointments} citas programadas{effectiveAppointments ? `, además de ${effectiveAppointments} efectiva` : ', sin citas efectivas registradas'}. Las etapas y los estados describen los mismos contactos; este corte no permite calcular una tasa de conversión entre ellos.</p>
+      <p>De los {data.totalContacts} contactos de {data.owner}, {mql} están calificados por marketing y {sql} por ventas{clients ? `; ${clients} ${clients === 1 ? 'figura como cliente' : 'figuran como clientes'}` : '; no figuran clientes en esta captura'}. Por estado, hay {hotLeads} leads calientes y {scheduledAppointments} citas programadas{effectiveAppointments ? `, además de ${effectiveAppointments} ${effectiveAppointments === 1 ? 'cita efectiva' : 'citas efectivas'}` : ', sin citas efectivas registradas'}. Las etapas y los estados describen los mismos contactos; este corte no permite calcular una tasa de conversión entre ellos.</p>
       <div className="hubspot-insights">
         <div><strong>{number(pending)} en gestión pendiente</strong><span>Marcar de nuevo y seguimiento reúnen {percentage(pending, data.totalContacts)}% del corte. Cada caso necesita próxima acción y fecha.</span></div>
         <div><strong>{number(unhelpful)} no útiles</strong><span>Representan {percentage(unhelpful, data.totalContacts)}%. Conviene revisar el motivo de descarte antes de cambiar la segmentación.</span></div>
@@ -69,10 +69,10 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
       </div>
       <h4>{data.month === '2026-10' ? 'Recomendaciones para el siguiente período' : 'Recomendaciones para este corte'}</h4>
       <ol>
-        <li>Priorizar los {hotLeads} leads calientes y confirmar las {scheduledAppointments} citas programadas{effectiveAppointments ? `; registrar el resultado comercial de ${effectiveAppointments} cita efectiva.` : '; registrar después cuáles se realizaron y su resultado comercial.'}</li>
+        <li>Priorizar los {hotLeads} leads calientes y confirmar las {scheduledAppointments} citas programadas{effectiveAppointments ? `; registrar el resultado comercial de ${effectiveAppointments} ${effectiveAppointments === 1 ? 'cita efectiva' : 'citas efectivas'}.` : '; registrar después cuáles se realizaron y su resultado comercial.'}</li>
         <li>Asignar responsable y fecha a los {pending} casos de seguimiento o nueva llamada.</li>
         <li>Clasificar el motivo de los {unhelpful} contactos no útiles{unclassified ? ` y completar el estado de los ${unclassified} contactos sin valor` : ''}; cruzar los descartes con su campaña de origen cuando ese dato esté disponible.</li>
-        <li>Revisar con ventas los criterios de avance de los {mql} MQL y {sql} SQL{clients ? `, y documentar el origen de los ${clients} clientes` : ''}, sin inferir tasas de conversión de este corte.</li>
+        <li>Revisar con ventas los criterios de avance de los {mql} MQL y {sql} SQL{clients ? `, y documentar el origen de ${clients === 1 ? '1 cliente' : `${clients} clientes`}` : ''}, sin inferir tasas de conversión de este corte.</li>
       </ol>
     </article>
   </section>;
