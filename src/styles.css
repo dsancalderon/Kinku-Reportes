@@ -280,6 +280,9 @@ main{padding-top:28px}
 .hubspot-report{margin:2px 0 26px}
 .hubspot-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .hubspot-intro{margin:10px 0 20px}
+.hubspot-pending{display:grid;gap:5px;margin-bottom:18px;padding:14px 18px;border-color:#e0b15b77;background:#3b301b80}
+.hubspot-pending strong{font-size:12px;color:#f3d48d}
+.hubspot-pending span{font-size:11px;line-height:1.5;color:#e7d9b9}
 .hubspot-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .hubspot-kpis .panel{padding:17px 20px;min-height:112px}
 .hubspot-kpis span,.hubspot-kpis small{display:block;color:var(--muted);font-size:11px}

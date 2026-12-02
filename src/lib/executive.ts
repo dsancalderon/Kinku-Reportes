@@ -10,7 +10,8 @@ function costMoney(value: number | null | undefined): string {
 }
 
 export function executiveReading(report: ReportView, month: string, now: Date = new Date()) {
-  if (month === '2026-10' && now >= new Date('2026-11-01T05:00:00Z')) return octoberClosingReading(report);
+  if (month === '2026-10' && now >= new Date('2026-11-01T05:00:00Z')) return monthlyClosingReading(report, 'octubre');
+  if (month === '2026-11' && now >= new Date('2026-12-01T05:00:00Z')) return monthlyClosingReading(report, 'noviembre');
   const measured = report.rows.filter(row => row.result !== null);
   const targeted = report.rows.filter(row => row.target !== null && row.target > 0 && row.unit === report.unit);
   const total = measured.reduce((sum, row) => sum + (row.result || 0), 0);
@@ -75,20 +76,20 @@ export function executiveReading(report: ReportView, month: string, now: Date = 
   return { analysis, recommendations };
 }
 
-function octoberClosingReading(report: ReportView) {
+function monthlyClosingReading(report: ReportView, monthName: 'octubre' | 'noviembre') {
   const measured = report.rows.filter(row => row.result !== null);
   const planned = report.rows.filter(row => row.target !== null && row.target > 0 && row.unit === report.unit);
   const complete = planned.filter(row => row.result !== null);
   const analysis: string[] = [];
   const recommendations: string[] = [];
   if (!measured.length) return {
-    analysis: [`Octubre cerró sin resultados de ${report.label.toLowerCase()} registrados en Meta Ads. Las metas de ${planned.map(row => `${row.name} (${number(row.target)})`).join(' y ')} quedan sin cumplimiento verificable.`],
+    analysis: [`${monthName === 'octubre' ? 'Octubre' : 'Noviembre'} cerró sin resultados de ${report.label.toLowerCase()} registrados en Meta Ads. Las metas de ${planned.map(row => `${row.name} (${number(row.target)})`).join(' y ')} quedan sin cumplimiento verificable.`],
     recommendations: ['Verificar si las campañas llegaron a activarse y revisar la extracción antes de atribuirles un resultado de cierre.'],
   };
 
   const total = measured.reduce((sum, row) => sum + (row.result || 0), 0);
   const spend = measured.reduce((sum, row) => sum + (row.spend || 0), 0);
-  analysis.push(`Cierre de octubre: ${number(total)} ${report.unit} con ${money(spend)} COP invertidos.`);
+  analysis.push(`Cierre de ${monthName}: ${number(total)} ${report.unit} con ${money(spend)} COP invertidos.`);
   if (planned.length && complete.length === planned.length) {
     const result = complete.reduce((sum, row) => sum + (row.result || 0), 0);
     const target = complete.reduce((sum, row) => sum + (row.target || 0), 0);
@@ -98,7 +99,7 @@ function octoberClosingReading(report: ReportView) {
     if (missed.length) recommendations.push(`Revisar ${missed.map(row => row.name).join(' y ')} antes de fijar el siguiente presupuesto: ${missed.length === 1 ? 'cerró' : 'cerraron'} por debajo de la meta.`);
     else recommendations.push('Tomar los resultados y costos de las líneas que cumplieron como referencia para planificar el siguiente mes.');
   } else if (planned.length) {
-    analysis.push(`${complete.length} de ${planned.length} líneas con meta tienen resultados; el cumplimiento conjunto de octubre no es verificable.`);
+    analysis.push(`${complete.length} de ${planned.length} líneas con meta tienen resultados; el cumplimiento conjunto de ${monthName} no es verificable.`);
     recommendations.push('Confirmar la actividad y extracción de las líneas sin resultados antes de cerrar su evaluación.');
   } else {
     analysis.push('Este objetivo no tenía una meta mensual comparable.');
@@ -117,7 +118,7 @@ function octoberClosingReading(report: ReportView) {
     const unit = report.unit === 'impresiones' ? 'por impresión' : report.unit === 'interacciones' ? 'por interacción' : 'por lead';
     analysis.push(`Costo ${unit} real / objetivo: ${withCost.map(row => `${row.name} ${costMoney(row.costPerResult)} / ${costMoney(row.targetCostPerResult)}`).join(' · ')}.`);
     const expensive = withCost.filter(row => (row.costPerResult || 0) > (row.targetCostPerResult || 0));
-    if (expensive.length) recommendations.push(`Revisar creativos y segmentación de ${expensive.map(row => row.name).join(' y ')}: su costo por resultado superó el objetivo de octubre.`);
+    if (expensive.length) recommendations.push(`Revisar creativos y segmentación de ${expensive.map(row => row.name).join(' y ')}: su costo por resultado superó el objetivo de ${monthName}.`);
   }
   if (report.unit === 'leads') recommendations.push('Cruzar los leads de Meta con su calidad y avance comercial en HubSpot antes de trasladar estos resultados a nuevas metas.');
   else if (report.unit === 'interacciones') recommendations.push('Evaluar qué anuncios produjeron interacciones útiles; esta métrica no equivale a leads.');

@@ -21,6 +21,7 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
   const sql = data.lifecycle.find(item => item.label === 'Lead calificado por ventas')?.count || 0;
   const clients = data.lifecycle.find(item => item.label === 'Cliente')?.count || 0;
   const cutoffDay = Number(data.through.slice(-2));
+  const pendingNovemberClose = data.month === '2026-11' && cutoffDay < 30;
   const monthName = data.month === '2026-10' ? 'octubre' : 'noviembre';
   const monthAbbreviation = data.month === '2026-10' ? 'OCT' : 'NOV';
   const axisStep = Math.max(2, Math.ceil(Math.max(...data.contactStatus.map(item => item.count)) / 12) * 2);
@@ -31,6 +32,7 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
       <span className="mini-tag">CORTE 01–{cutoffDay} {monthAbbreviation} 2026</span>
     </div>
     <p className="subtle hubspot-intro">Pekín · Datos compartidos desde HubSpot para el 1 al {cutoffDay} de {monthName} de 2026. Ambas gráficas describen los mismos {data.totalContacts} contactos.</p>
+    {pendingNovemberClose && <div className="panel hubspot-pending" role="status"><strong>Pendiente: cierre de HubSpot del 1 al 30 de noviembre</strong><span>Estas cifras y su lectura corresponden al corte parcial del día {cutoffDay}. Cuando recibamos las dos gráficas finales, este espacio mostrará el cierre comercial del mes.</span></div>}
 
     <div className="hubspot-kpis">
       <div className="panel"><span>Contactos</span><strong><AnimatedValue text={number(data.totalContacts)} /></strong><small>Base de las dos gráficas</small></div>
@@ -60,14 +62,14 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
       </article>
     </div>
     <article className="panel hubspot-executive">
-      <div className="panel-heading"><h3>Lectura ejecutiva · {data.month === '2026-10' ? 'cierre de octubre' : 'avance de noviembre'}</h3><span className="mini-tag">CORTE DE HUBSPOT</span></div>
+      <div className="panel-heading"><h3>Lectura ejecutiva · {data.month === '2026-10' ? 'cierre de octubre' : pendingNovemberClose ? 'avance de noviembre' : 'cierre de noviembre'}</h3><span className="mini-tag">{pendingNovemberClose ? 'CORTE PARCIAL DE HUBSPOT' : 'CORTE DE HUBSPOT'}</span></div>
       <p>De los {data.totalContacts} contactos de {data.owner}, {mql} están calificados por marketing y {sql} por ventas{clients ? `; ${clients} ${clients === 1 ? 'figura como cliente' : 'figuran como clientes'}` : '; no figuran clientes en esta captura'}. Por estado, hay {hotLeads} leads calientes y {scheduledAppointments} citas programadas{effectiveAppointments ? `, además de ${effectiveAppointments} ${effectiveAppointments === 1 ? 'cita efectiva' : 'citas efectivas'}` : ', sin citas efectivas registradas'}. Las etapas y los estados describen los mismos contactos; este corte no permite calcular una tasa de conversión entre ellos.</p>
       <div className="hubspot-insights">
         <div><strong>{number(pending)} en gestión pendiente</strong><span>Marcar de nuevo y seguimiento reúnen {percentage(pending, data.totalContacts)}% del corte. Cada caso necesita próxima acción y fecha.</span></div>
         <div><strong>{number(unhelpful)} no útiles</strong><span>Representan {percentage(unhelpful, data.totalContacts)}%. Conviene revisar el motivo de descarte antes de cambiar la segmentación.</span></div>
         <div><strong>{number(hotLeads)} leads calientes</strong><span>Representan {percentage(hotLeads, data.totalContacts)}% del corte. Conviene priorizar su siguiente contacto y registrar el resultado.</span></div>
       </div>
-      <h4>{data.month === '2026-10' ? 'Recomendaciones para el siguiente período' : 'Recomendaciones para este corte'}</h4>
+      <h4>{pendingNovemberClose ? 'Recomendaciones para este corte parcial' : 'Recomendaciones para el siguiente período'}</h4>
       <ol>
         <li>Priorizar los {hotLeads} leads calientes y confirmar las {scheduledAppointments} citas programadas{effectiveAppointments ? `; registrar el resultado comercial de ${effectiveAppointments} ${effectiveAppointments === 1 ? 'cita efectiva' : 'citas efectivas'}.` : '; registrar después cuáles se realizaron y su resultado comercial.'}</li>
         <li>Asignar responsable y fecha a los {pending} casos de seguimiento o nueva llamada.</li>

@@ -69,3 +69,32 @@ test('el cierre de octubre separa resultados con meta de una línea adicional y 
   assert.match(reading.analysis.join(' '), /General aportó 5 leads/);
   assert.doesNotMatch(reading.analysis.join(' '), /ritmo|esperado para el corte/);
 });
+
+test('el cierre de noviembre evalúa metas completas sin compararlas con el ritmo diario', () => {
+  const report: ReportView = {
+    id: 'leads', label: 'Clientes potenciales', unit: 'leads', stats: [], note: '',
+    rows: [
+      { name: 'Vivienda', result: 28, target: 40, spend: 994343, budget: 1000000, unit: 'leads', costPerResult: 994343 / 28, targetCostPerResult: 25000 },
+      { name: 'Inversionista', result: 36, target: 40, spend: 1001599, budget: 1000000, unit: 'leads', costPerResult: 1001599 / 36, targetCostPerResult: 25000 },
+    ],
+  };
+  const reading = executiveReading(report, '2026-11', new Date('2026-12-02T12:00:00Z'));
+  assert.match(reading.analysis.join(' '), /Cierre de noviembre: 64 leads/);
+  assert.match(reading.analysis.join(' '), /64 de 80 leads \(80% de cumplimiento\)/);
+  assert.match(reading.recommendations.join(' '), /Vivienda y Inversionista/);
+  assert.doesNotMatch(reading.analysis.join(' '), /ritmo|esperado para el corte/);
+});
+
+test('el cierre de noviembre deja las metas de Skala sin cumplimiento verificable cuando Meta no reporta campañas de leads', () => {
+  const report: ReportView = {
+    id: 'leads', label: 'Clientes potenciales', unit: 'leads', stats: [], note: '',
+    rows: [
+      { name: 'Inversión', result: null, target: 51, spend: null, budget: 500000, unit: 'leads', costPerResult: null },
+      { name: 'Vivienda', result: null, target: 65, spend: null, budget: 500000, unit: 'leads', costPerResult: null },
+    ],
+  };
+  const reading = executiveReading(report, '2026-11', new Date('2026-12-02T12:00:00Z'));
+  assert.match(reading.analysis.join(' '), /Noviembre cerró sin resultados/);
+  assert.match(reading.analysis.join(' '), /sin cumplimiento verificable/);
+  assert.doesNotMatch(reading.analysis.join(' '), /0 de 116|0% de cumplimiento/);
+});

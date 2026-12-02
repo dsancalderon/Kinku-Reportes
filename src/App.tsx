@@ -3,7 +3,6 @@ import type { Overview, Provider, ReportView, ReportRowItem, ConnectionStatus, C
 import { projects, providerLabels, type ProjectId } from '../shared/projects';
 import { getOverview } from './lib/api';
 import { money, number } from './lib/historical';
-import { SyncStatus } from './components/SyncStatus';
 import { Consolidated } from './components/Consolidated';
 import { AuroraBackground } from './components/AuroraBackground';
 import { HubspotReport } from './components/HubspotReport';
@@ -15,21 +14,15 @@ import { AnimatedValue, MotionEnabledContext } from './components/AnimatedValue'
 
 type View = 'summary' | Provider | 'connections';
 
-function getLivePeriodLabel(): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  return `01 — ${parts.slice(8)} NOV, ${parts.slice(0, 4)}`;
-}
-
 export function App() {
   const [projectId, setProject] = useState<ProjectId>('pekin');
   const [view, setView] = useState<View>('summary');
-  const [mode, setMode] = useState<'historical' | 'october' | 'live'>('live');
+  const [mode, setMode] = useState<'historical' | 'october' | 'november'>('november');
   const [objective, setObjective] = useState<string>('leads');
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState('');
   const [showConsolidated, setShowConsolidated] = useState(true);
   const [consolidatedOverviews, setConsolidatedOverviews] = useState<Overview[]>([]);
-  const [refreshRevision, setRefreshRevision] = useState(0);
   const [systemReducedMotion, setSystemReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [motionPreference, setMotionPreference] = useState<'on' | 'off' | null>(() => {
     try {
@@ -82,7 +75,7 @@ export function App() {
         }
       });
     return () => controller.abort();
-  }, [projectId, mode, showConsolidated, refreshRevision]);
+  }, [projectId, mode, showConsolidated]);
 
   useEffect(() => {
     if (!showConsolidated) return;
@@ -93,7 +86,7 @@ export function App() {
       .then(results => { if (!controller.signal.aborted) setConsolidatedOverviews(results); })
       .catch(() => { if (!controller.signal.aborted) setError('No se pudo cargar el consolidado de las tres marcas.'); });
     return () => controller.abort();
-  }, [showConsolidated, mode, refreshRevision]);
+  }, [showConsolidated, mode]);
 
   function selectProject(id: ProjectId) {
     setProject(id);
@@ -178,11 +171,11 @@ export function App() {
             >
               <option value="historical">Informe histórico · septiembre 2026</option>
               <option value="october">Informe histórico · octubre 2026</option>
-              <option value="live">Noviembre 2026 · acumulado al día</option>
+              <option value="november">Informe histórico · noviembre 2026</option>
             </select>
             <span>
               America/Bogota ·{' '}
-              {mode === 'historical' ? '01 — 30 SEP, 2026' : mode === 'october' ? '01 — 31 OCT, 2026' : view === 'hubspot' ? `01 — ${hubspotCutoffDay} NOV, 2026` : getLivePeriodLabel()}
+              {mode === 'historical' ? '01 — 30 SEP, 2026' : mode === 'october' ? '01 — 31 OCT, 2026' : view === 'hubspot' ? `01 — ${hubspotCutoffDay} NOV, 2026` : '01 — 30 NOV, 2026'}
             </span>
             <button type="button" className="motion-toggle" aria-pressed={animationsEnabled} onClick={toggleAnimations}>
               {animationsEnabled ? 'Animaciones activadas' : 'Activar animaciones'}
@@ -192,14 +185,6 @@ export function App() {
         </header>
 
         <main id="dashboard">
-          {!showConsolidated && view !== 'hubspot' && mode === 'live' && <SyncStatus
-            key={`${projectId}-${mode}`}
-            projectId={projectId}
-            month={selectedMonth}
-            sync={overview?.projectId === projectId ? overview.sync : undefined}
-            onUpdated={() => setRefreshRevision(value => value + 1)}
-          />}
-
           {showConsolidated ? <Consolidated overviews={consolidatedOverviews} month={selectedMonth} loading={!error && consolidatedOverviews.length === 0} error={error} /> : <>
 
           <section className="project-header">
@@ -240,15 +225,15 @@ export function App() {
                   ? `HUBSPOT · CORTE ${hubspotCutoffDay} ${mode === 'october' ? 'OCTUBRE' : 'NOVIEMBRE'} 2026`
                   : mode === 'historical'
                   ? 'INFORME HISTÓRICO · SEPTIEMBRE 2026'
-                  : mode === 'october' ? 'INFORME HISTÓRICO · OCTUBRE 2026' : 'MES EN CURSO · NOVIEMBRE 2026 (AL DÍA)'}
+                  : mode === 'october' ? 'INFORME HISTÓRICO · OCTUBRE 2026' : 'INFORME HISTÓRICO · NOVIEMBRE 2026'}
               </span>
               <p>
                 {view === 'hubspot' && hubspotSnapshot
-                  ? `Datos de contactos compartidos en capturas de HubSpot; corresponden al período del 1 al ${hubspotCutoffDay} de ${mode === 'october' ? 'octubre' : 'noviembre'} y no se actualizan con la API de Meta.`
+                  ? `Datos de contactos compartidos en capturas de HubSpot; corresponden al período del 1 al ${hubspotCutoffDay} de ${mode === 'october' ? 'octubre' : 'noviembre'}${mode === 'november' && hubspotCutoffDay < 30 ? '. Corte final de noviembre pendiente de recibir' : ''}. No se actualizan con la API de Meta.`
                   : mode === 'historical'
                   ? 'Corte mensual consolidado (01 al 30 de septiembre de 2026) con Meta Ads, Google Ads y metas registradas.'
                   : mode === 'october' ? 'Corte mensual consolidado (01 al 31 de octubre de 2026) con métricas de Meta Ads y metas del Flow de octubre.'
-                  : 'Métricas de Meta Ads acumuladas desde el 01 de noviembre hasta el último corte sincronizado, comparadas con las metas por campaña del Flow de noviembre.'}
+                  : 'Corte mensual consolidado (01 al 30 de noviembre de 2026) con métricas de Meta Ads y metas por campaña del Flow de noviembre. HubSpot pendiente del corte final.'}
               </p>
             </div>
           )}
@@ -373,8 +358,8 @@ export function App() {
               <BreakdownVisuals campaigns={overview.campaigns} month={selectedMonth} projectId={projectId} />
 
               <Executive
-                reading={executiveReading(report, selectedMonth, mode === 'october' ? new Date() : executiveCutoff(overview))}
-                final={mode === 'october'}
+                reading={executiveReading(report, selectedMonth, mode === 'october' || mode === 'november' ? new Date() : executiveCutoff(overview))}
+                final={mode === 'october' ? 'octubre' : mode === 'november' ? 'noviembre' : undefined}
                 context={view === 'summary' && projectId === 'pekin' ? pekinGoogleSummary(overview) : undefined}
                 source={
                   view === 'summary' && projectId === 'pekin'
@@ -382,7 +367,7 @@ export function App() {
                     : mode === 'historical'
                     ? 'Fuente: Meta Ads Graph API + Flow de Metas Septiembre 2026'
                     : mode === 'october' ? 'Fuente: Meta Ads Graph API · Corte mensual del 01 al 31 de octubre · Metas: Flow octubre 2026'
-                    : 'Fuente: Meta Ads Graph API · Acumulado desde el 01 de noviembre hasta el último corte sincronizado · Metas: Flow noviembre 2026'
+                    : 'Fuente: Meta Ads Graph API · Corte mensual del 01 al 30 de noviembre · Metas: Flow noviembre 2026'
                 }
               />
 
@@ -416,7 +401,7 @@ export function App() {
               {showConsolidated ? 'Consolidado Kinku' : project.name} ·{' '}
               {mode === 'historical'
                 ? 'Histórico septiembre 2026'
-                : mode === 'october' ? 'Histórico octubre 2026' : 'Noviembre 2026 · acumulado al día'}
+                : mode === 'october' ? 'Histórico octubre 2026' : 'Histórico noviembre 2026'}
             </span>
           </footer>
         </main>
@@ -695,13 +680,13 @@ function MetrikuRentalBreakdown({ campaigns }: { campaigns: CampaignMetrics[] })
   </section>;
 }
 
-function Executive({ reading, context, source, final = false }: { reading: ReturnType<typeof executiveReading>; context?: string; source: string; final?: boolean }) {
+function Executive({ reading, context, source, final }: { reading: ReturnType<typeof executiveReading>; context?: string; source: string; final?: 'octubre' | 'noviembre' }) {
   const { analysis, recommendations } = reading;
   return (
     <section className="executive">
       <div className="executive-icon">✳</div>
       <div>
-        <p className="eyebrow">{final ? 'RESUMEN EJECUTIVO / CIERRE DE OCTUBRE' : 'RESUMEN EJECUTIVO / RENDIMIENTO REAL'}</p>
+        <p className="eyebrow">{final ? `RESUMEN EJECUTIVO / CIERRE DE ${final.toUpperCase()}` : 'RESUMEN EJECUTIVO / RENDIMIENTO REAL'}</p>
         <h3>Análisis</h3>
         <ul>{analysis.map(item => <li key={item}>{item}</li>)}</ul>
         {context && <p>{context}</p>}
@@ -738,7 +723,7 @@ function GoogleReport({
   connection?: ConnectionStatus;
   campaigns: CampaignMetrics[];
   month: string;
-  mode: 'historical' | 'october' | 'live';
+  mode: 'historical' | 'october' | 'november';
   onNavigate: () => void;
 }) {
   const isError = connection?.state === 'error';
@@ -794,9 +779,7 @@ function GoogleReport({
         <p className="eyebrow" style={{ margin: '0 0 8px' }}>GOOGLE ADS · {month}</p>
         <h2 style={{ margin: '0 0 12px' }}>Sin actividad registrada</h2>
         <p style={{ maxWidth: '540px', margin: '0 auto 24px', color: '#a0af97', fontSize: '13px', lineHeight: 1.6 }}>
-          {mode === 'live'
-            ? 'La cuenta de Google Ads está conectada, pero no registra inversión ni conversiones en el mes seleccionado.'
-            : `No se registraron métricas de gasto ni conversiones en Google Ads para este proyecto en el período de ${month}.`}
+          {`No se registraron métricas de gasto ni conversiones en Google Ads para este proyecto en el período de ${month}.`}
         </p>
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
           <button className="primary" onClick={onNavigate}>
