@@ -233,7 +233,7 @@ export function App() {
                   : mode === 'historical'
                   ? 'Corte mensual consolidado (01 al 30 de septiembre de 2026) con Meta Ads, Google Ads y metas registradas.'
                   : mode === 'october' ? 'Corte mensual consolidado (01 al 31 de octubre de 2026) con métricas de Meta Ads y metas del Flow de octubre.'
-                  : 'Corte mensual consolidado (01 al 30 de noviembre de 2026) con métricas de Meta Ads y metas por campaña del Flow de noviembre. HubSpot pendiente del corte final.'}
+                  : 'Corte mensual consolidado (01 al 30 de noviembre de 2026) con métricas de Meta Ads y metas por campaña del Flow de noviembre. El cierre de HubSpot de Pekín se muestra por separado.'}
               </p>
             </div>
           )}
