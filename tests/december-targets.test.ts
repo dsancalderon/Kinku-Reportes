@@ -9,6 +9,7 @@ test('diciembre conserva las once metas del Flow y los KPI confirmados', () => {
   const metrikuInteraction = decemberTargets.find(target => target.projectId === 'metriku' && target.objective === 'engagement');
   assert.equal(metrikuInteraction?.targetKpi, 3044);
   assert.equal(metrikuInteraction?.budgetSpend, 200000);
+  assert.deepEqual(decemberTargets.filter(target => target.projectId === 'metriku' && (target.lineName.startsWith('ARRENDATARIOS') || target.lineName.startsWith('FINCA'))).map(target => target.targetKpi), [7, 7, 7, 7]);
   assert.deepEqual(decemberTargets.filter(target => target.projectId === 'skala' && target.objective === 'leads').map(target => target.targetKpi), [51, 65]);
   assert.deepEqual(decemberTargets.filter(target => target.lineName === 'RECONOCIMIENTO').map(target => target.targetUnit), ['interacciones', 'interacciones']);
   assert.equal(decemberTargets.find(target => target.projectId === 'pekin' && target.objective === 'leads')?.targetKpi, 60);
