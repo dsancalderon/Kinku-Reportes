@@ -1,9 +1,9 @@
-import { pekinHubspotOctober, pekinHubspotNovember } from '../lib/hubspotSnapshot';
+import { pekinHubspotOctober, pekinHubspotNovember, pekinHubspotDecember } from '../lib/hubspotSnapshot';
 import { number } from '../lib/historical';
 import { AnimatedValue } from './AnimatedValue';
 
 export function HubspotReport({ projectName, month, onNavigate }: { projectName: string; month: string; onNavigate: () => void }) {
-  const data: HubspotSnapshot | null = month === pekinHubspotOctober.month ? pekinHubspotOctober : month === pekinHubspotNovember.month ? pekinHubspotNovember : null;
+  const data: HubspotSnapshot | null = month === pekinHubspotOctober.month ? pekinHubspotOctober : month === pekinHubspotNovember.month ? pekinHubspotNovember : month === pekinHubspotDecember.month ? pekinHubspotDecember : null;
   if (!data) return <section className="panel empty">
     <div className="provider-icon">H</div>
     <h2>HubSpot · {projectName}</h2>
@@ -23,8 +23,8 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
   const clients = data.lifecycle.find(item => item.label === 'Cliente')?.count || 0;
   const cutoffDay = Number(data.through.slice(-2));
   const pendingNovemberClose = data.month === '2026-11' && cutoffDay < 30;
-  const monthName = data.month === '2026-10' ? 'octubre' : 'noviembre';
-  const monthAbbreviation = data.month === '2026-10' ? 'OCT' : 'NOV';
+  const monthName = data.month === '2026-10' ? 'octubre' : data.month === '2026-11' ? 'noviembre' : 'diciembre';
+  const monthAbbreviation = data.month === '2026-10' ? 'OCT' : data.month === '2026-11' ? 'NOV' : 'DIC';
   const axisStep = Math.max(2, Math.ceil(Math.max(...data.contactStatus.map(item => item.count)) / 12) * 2);
   const axisMax = axisStep * 6;
   return <section className="hubspot-report" aria-label={`HubSpot de ${projectName}`}>
@@ -38,7 +38,7 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
     <div className="hubspot-kpis">
       <div className="panel"><span>Contactos</span><strong><AnimatedValue text={number(data.totalContacts)} /></strong><small>Base de las dos gráficas</small></div>
       <div className="panel"><span>Leads calientes</span><strong><AnimatedValue text={number(hotLeads)} /></strong><small>Estado del contacto</small></div>
-      <div className="panel"><span>{effectiveAppointments ? 'Citas efectivas' : 'Citas programadas'}</span><strong><AnimatedValue text={number(effectiveAppointments || scheduledAppointments)} /></strong><small>Estado del contacto</small></div>
+      <div className="panel"><span>{effectiveAppointments ? 'Citas efectivas' : scheduledAppointments ? 'Citas programadas' : 'Sin estado asignado'}</span><strong><AnimatedValue text={number(effectiveAppointments || scheduledAppointments || unclassified)} /></strong><small>Estado del contacto</small></div>
     </div>
 
     <div className="hubspot-charts">
@@ -63,18 +63,19 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
       </article>
     </div>
     <article className="panel hubspot-executive">
-      <div className="panel-heading"><h3>Lectura ejecutiva · {data.month === '2026-10' ? 'cierre de octubre' : pendingNovemberClose ? 'avance de noviembre' : 'cierre de noviembre'}</h3><span className="mini-tag">{pendingNovemberClose ? 'CORTE PARCIAL DE HUBSPOT' : 'CORTE DE HUBSPOT'}</span></div>
-      <p>De los {data.totalContacts} contactos de {data.owner}, {mql} están calificados por marketing y {sql} por ventas{clients ? `; ${clients} ${clients === 1 ? 'figura como cliente' : 'figuran como clientes'}` : '; no figuran clientes en esta captura'}. Por estado, hay {hotLeads} leads calientes y {scheduledAppointments} citas programadas{effectiveAppointments ? `, además de ${effectiveAppointments} ${effectiveAppointments === 1 ? 'cita efectiva' : 'citas efectivas'}` : ', sin citas efectivas registradas'}. Las etapas y los estados describen los mismos contactos; este corte no permite calcular una tasa de conversión entre ellos.</p>
+      <div className="panel-heading"><h3>Lectura ejecutiva · {data.month === '2026-10' ? 'cierre de octubre' : data.month === '2026-11' ? pendingNovemberClose ? 'avance de noviembre' : 'cierre de noviembre' : 'avance de diciembre'}</h3><span className="mini-tag">{pendingNovemberClose || data.month === '2026-12' ? 'CORTE PARCIAL DE HUBSPOT' : 'CORTE DE HUBSPOT'}</span></div>
+      <p>De los {data.totalContacts} contactos de {data.owner}, {mql} tienen la etapa de lead calificado por marketing y {sql} la de lead calificado por ventas{clients ? `; ${clients} ${clients === 1 ? 'figura como cliente' : 'figuran como clientes'}` : '; no figuran clientes en esta captura'}. Por estado, {unclassified ? `${unclassified} no tienen estado asignado, ` : ''}{unhelpful} son no útiles y {pending} requieren nueva llamada o seguimiento; el estado Lead Caliente registra {hotLeads}. {scheduledAppointments || effectiveAppointments ? `Hay ${scheduledAppointments} citas programadas y ${effectiveAppointments} efectivas.` : 'No hay citas programadas ni efectivas registradas.'} Las etapas y los estados describen los mismos contactos; este corte no permite calcular una tasa de conversión entre ellos.</p>
       <div className="hubspot-insights">
         <div><strong>{number(pending)} en gestión pendiente</strong><span>Marcar de nuevo y seguimiento reúnen {percentage(pending, data.totalContacts)}% del corte. Cada caso necesita próxima acción y fecha.</span></div>
-        <div><strong>{number(unhelpful)} no útiles</strong><span>Representan {percentage(unhelpful, data.totalContacts)}%. Conviene revisar el motivo de descarte antes de cambiar la segmentación.</span></div>
-        <div><strong>{number(hotLeads)} leads calientes</strong><span>Representan {percentage(hotLeads, data.totalContacts)}% del corte. Conviene priorizar su siguiente contacto y registrar el resultado.</span></div>
+        <div><strong>{number(unclassified || unhelpful)} {unclassified ? 'sin estado' : 'no útiles'}</strong><span>Representan {percentage(unclassified || unhelpful, data.totalContacts)}%. {unclassified ? 'Completar el estado permite evaluar la calidad de estos contactos.' : 'Conviene revisar el motivo de descarte antes de cambiar la segmentación.'}</span></div>
+        <div><strong>{number(hotLeads)} {hotLeads === 1 ? 'lead caliente' : 'leads calientes'}</strong><span>Representan {percentage(hotLeads, data.totalContacts)}% del corte. Conviene priorizar su siguiente contacto y registrar el resultado.</span></div>
       </div>
-      <h4>{pendingNovemberClose ? 'Recomendaciones para este corte parcial' : 'Recomendaciones para el siguiente período'}</h4>
+      <h4>{pendingNovemberClose || data.month === '2026-12' ? 'Recomendaciones para este corte parcial' : 'Recomendaciones para el siguiente período'}</h4>
       <ol>
-        <li>Priorizar los {hotLeads} leads calientes y confirmar las {scheduledAppointments} citas programadas{effectiveAppointments ? `; registrar el resultado comercial de ${effectiveAppointments} ${effectiveAppointments === 1 ? 'cita efectiva' : 'citas efectivas'}.` : '; registrar después cuáles se realizaron y su resultado comercial.'}</li>
+        {unclassified > 0 && <li>Completar el estado de los {unclassified} contactos sin valor antes de evaluar la calidad del corte.</li>}
+        <li>Priorizar {hotLeads === 1 ? 'el lead caliente' : `los ${hotLeads} leads calientes`}{scheduledAppointments ? ` y confirmar las ${scheduledAppointments} citas programadas` : ' y documentar si se agenda una cita'}{effectiveAppointments ? `; registrar el resultado comercial de ${effectiveAppointments} ${effectiveAppointments === 1 ? 'cita efectiva' : 'citas efectivas'}.` : '.'}</li>
         <li>Asignar responsable y fecha a los {pending} casos de seguimiento o nueva llamada.</li>
-        <li>Clasificar el motivo de los {unhelpful} contactos no útiles{unclassified ? ` y completar el estado de los ${unclassified} contactos sin valor` : ''}; cruzar los descartes con su campaña de origen cuando ese dato esté disponible.</li>
+        <li>Clasificar el motivo de los {unhelpful} contactos no útiles; cruzar los descartes con su campaña de origen cuando ese dato esté disponible.</li>
         <li>Revisar con ventas los criterios de avance de los {mql} MQL y {sql} SQL{clients ? `, y documentar el origen de ${clients === 1 ? '1 cliente' : `${clients} clientes`}` : ''}, sin inferir tasas de conversión de este corte.</li>
       </ol>
     </article>
@@ -85,7 +86,7 @@ function percentage(count: number, total: number): string {
   return new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(count / total * 100);
 }
 
-type HubspotSnapshot = typeof pekinHubspotOctober | typeof pekinHubspotNovember;
+type HubspotSnapshot = typeof pekinHubspotOctober | typeof pekinHubspotNovember | typeof pekinHubspotDecember;
 
 function LifecycleDonut({ data }: { data: HubspotSnapshot }) {
   const radius = 88;

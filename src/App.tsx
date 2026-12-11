@@ -10,7 +10,7 @@ import { HubspotReport } from './components/HubspotReport';
 import { meetsMonthlyPace, monthlyPace } from './lib/pace';
 import { DailyVisual, BreakdownVisuals, GoogleVisuals } from './components/ReportVisuals';
 import { executiveReading } from './lib/executive';
-import { pekinHubspotOctober, pekinHubspotNovember } from './lib/hubspotSnapshot';
+import { pekinHubspotOctober, pekinHubspotNovember, pekinHubspotDecember } from './lib/hubspotSnapshot';
 import { AnimatedValue, MotionEnabledContext } from './components/AnimatedValue';
 
 type View = 'summary' | Provider | 'connections';
@@ -44,7 +44,7 @@ export function App() {
 
   const project = projects.find(item => item.id === projectId)!;
   const selectedMonth = mode === 'historical' ? '2026-09' : mode === 'october' ? '2026-10' : mode === 'november' ? '2026-11' : '2026-12';
-  const hubspotSnapshot = selectedMonth === '2026-10' ? pekinHubspotOctober : selectedMonth === '2026-11' ? pekinHubspotNovember : null;
+  const hubspotSnapshot = selectedMonth === '2026-10' ? pekinHubspotOctober : selectedMonth === '2026-11' ? pekinHubspotNovember : selectedMonth === '2026-12' ? pekinHubspotDecember : null;
   const hubspotCutoffDay = Number(hubspotSnapshot?.through.slice(-2) || 0);
 
   useEffect(() => {
@@ -183,7 +183,7 @@ export function App() {
             </select>
             <span>
               America/Bogota ·{' '}
-              {mode === 'historical' ? '01 — 30 SEP, 2026' : mode === 'october' ? '01 — 31 OCT, 2026' : mode === 'november' ? '01 — 30 NOV, 2026' : getLivePeriodLabel()}
+              {mode === 'historical' ? '01 — 30 SEP, 2026' : mode === 'october' ? '01 — 31 OCT, 2026' : mode === 'november' ? '01 — 30 NOV, 2026' : view === 'hubspot' ? `01 — ${hubspotCutoffDay} DIC, 2026` : getLivePeriodLabel()}
             </span>
             <button type="button" className="motion-toggle" aria-pressed={animationsEnabled} onClick={toggleAnimations}>
               {animationsEnabled ? 'Animaciones activadas' : 'Activar animaciones'}
@@ -237,20 +237,20 @@ export function App() {
               <span className="notice-dot" />
               <span>
                 {view === 'hubspot' && hubspotSnapshot
-                  ? `HUBSPOT · CORTE ${hubspotCutoffDay} ${mode === 'october' ? 'OCTUBRE' : 'NOVIEMBRE'} 2026`
+                  ? `HUBSPOT · CORTE ${hubspotCutoffDay} ${mode === 'october' ? 'OCTUBRE' : mode === 'november' ? 'NOVIEMBRE' : 'DICIEMBRE'} 2026`
                   : mode === 'historical'
                   ? 'INFORME HISTÓRICO · SEPTIEMBRE 2026'
                   : mode === 'october' ? 'INFORME HISTÓRICO · OCTUBRE 2026' : mode === 'november' ? 'INFORME HISTÓRICO · NOVIEMBRE 2026' : view === 'hubspot' ? 'HUBSPOT · PENDIENTE DICIEMBRE 2026' : 'MES EN CURSO · DICIEMBRE 2026 (AL DÍA)'}
               </span>
               <p>
                 {view === 'hubspot' && hubspotSnapshot
-                  ? `Datos de contactos compartidos en capturas de HubSpot; corresponden al período del 1 al ${hubspotCutoffDay} de ${mode === 'october' ? 'octubre' : 'noviembre'}${mode === 'november' && hubspotCutoffDay < 30 ? '. Corte final de noviembre pendiente de recibir' : ''}. No se actualizan con la API de Meta.`
+                  ? `Datos de contactos compartidos en capturas de HubSpot; corresponden al período del 1 al ${hubspotCutoffDay} de ${mode === 'october' ? 'octubre' : mode === 'november' ? 'noviembre' : 'diciembre'}${mode === 'november' && hubspotCutoffDay < 30 ? '. Corte final de noviembre pendiente de recibir' : ''}. No se actualizan con la API de Meta.`
                   : mode === 'historical'
                   ? 'Corte mensual consolidado (01 al 30 de septiembre de 2026) con Meta Ads, Google Ads y metas registradas.'
                   : mode === 'october' ? 'Corte mensual consolidado (01 al 31 de octubre de 2026) con métricas de Meta Ads y metas del Flow de octubre.'
                   : mode === 'november' ? 'Corte mensual consolidado (01 al 30 de noviembre de 2026) con métricas de Meta Ads y metas por campaña del Flow de noviembre. El cierre de HubSpot de Pekín se muestra por separado.'
                   : view === 'hubspot' ? 'Los datos de HubSpot de diciembre para Pekín se añadirán cuando se comparta el primer corte.'
-                  : 'Métricas de Meta Ads acumuladas desde el 01 de diciembre hasta el último corte sincronizado, comparadas con las metas del Flow de diciembre. HubSpot de Pekín está pendiente.'}
+                  : 'Métricas de Meta Ads acumuladas desde el 01 de diciembre hasta el último corte sincronizado, comparadas con las metas del Flow de diciembre. El corte de HubSpot de Pekín se muestra por separado.'}
               </p>
             </div>
           )}

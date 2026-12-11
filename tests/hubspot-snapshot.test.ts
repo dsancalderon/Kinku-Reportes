@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pekinHubspotOctober, pekinHubspotNovember } from '../src/lib/hubspotSnapshot';
+import { pekinHubspotOctober, pekinHubspotNovember, pekinHubspotDecember } from '../src/lib/hubspotSnapshot';
 
 test('el cierre de HubSpot al 31 de octubre reconcilia ambas gráficas de 121 contactos', () => {
   const data = pekinHubspotOctober;
@@ -21,4 +21,14 @@ test('el cierre de HubSpot al 30 de noviembre reconcilia ambas gráficas de 70 c
   assert.equal(data.contactStatus.reduce((total, item) => total + item.count, 0), 70);
   assert.deepEqual(data.lifecycle.map(item => item.count), [36, 27, 6, 1]);
   assert.deepEqual(data.contactStatus.map(item => item.count), [47, 9, 6, 5, 2, 1]);
+});
+
+test('el primer corte de diciembre reconcilia ambas gráficas de 13 contactos', () => {
+  const data = pekinHubspotDecember;
+  assert.equal(data.through, '2026-12-11');
+  assert.equal(data.totalContacts, 13);
+  assert.equal(data.lifecycle.reduce((total, item) => total + item.count, 0), 13);
+  assert.equal(data.contactStatus.reduce((total, item) => total + item.count, 0), 13);
+  assert.deepEqual(data.lifecycle.map(item => item.count), [12, 1]);
+  assert.deepEqual(data.contactStatus.map(item => item.count), [5, 4, 3, 1]);
 });

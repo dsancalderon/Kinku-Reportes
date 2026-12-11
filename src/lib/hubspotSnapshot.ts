@@ -46,3 +46,22 @@ export const pekinHubspotNovember = {
     { label: 'Cita efectiva', count: 1 },
   ],
 } as const;
+
+export const pekinHubspotDecember = {
+  projectId: 'pekin',
+  month: '2026-12',
+  owner: 'Sofía Prias',
+  from: '2026-12-01',
+  through: '2026-12-11',
+  totalContacts: 13,
+  lifecycle: [
+    { label: 'Lead', count: 12, color: '#00656a' },
+    { label: 'Lead calificado por marketing', count: 1, color: '#86c9d4' },
+  ],
+  contactStatus: [
+    { label: '(Sin valor)', count: 5 },
+    { label: 'Marcar de nuevo', count: 4 },
+    { label: 'No útil', count: 3 },
+    { label: 'Lead Caliente', count: 1 },
+  ],
+} as const;
