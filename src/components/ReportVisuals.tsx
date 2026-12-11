@@ -106,7 +106,7 @@ export function BreakdownVisuals({ campaigns, month, projectId }: { campaigns: C
   }, [campaigns, month, projectId]);
   if (!candidates.length) return null;
   const leadCampaign = candidates.find(campaign => campaign.campaignId === selectedId) || candidates.find(campaign => !['RECONOCIMIENTO', 'INTERACCIÓN'].includes(campaign.lineName || '')) || candidates[0];
-  const unit = leadCampaign.lineName === 'RECONOCIMIENTO' ? (month === '2026-11' ? 'interacciones' : 'impresiones') : leadCampaign.lineName === 'INTERACCIÓN' ? 'interacciones' : 'leads';
+  const unit = leadCampaign.lineName === 'RECONOCIMIENTO' ? (month === '2026-11' || month === '2026-12' ? 'interacciones' : 'impresiones') : leadCampaign.lineName === 'INTERACCIÓN' ? 'interacciones' : 'leads';
   const platforms = (leadCampaign.platformBreakdown || []).map(item => ({ label: item.label, value: breakdownValue(unit, item) }));
   const creatives = (leadCampaign.creatives || []).map(item => ({ id: item.id, label: item.label, value: breakdownValue(unit, item) })).sort((a, b) => b.value - a.value).slice(0, 5);
   return <section className="viz-section" aria-label="Desgloses gráficos de Meta Ads">

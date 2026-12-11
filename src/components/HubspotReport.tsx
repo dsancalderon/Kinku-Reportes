@@ -7,7 +7,8 @@ export function HubspotReport({ projectName, month, onNavigate }: { projectName:
   if (!data) return <section className="panel empty">
     <div className="provider-icon">H</div>
     <h2>HubSpot · {projectName}</h2>
-    <p>Por ahora no se ha recibido un corte de HubSpot para este período.</p>
+    <p>{month === '2026-12' ? 'Pendiente el primer corte de diciembre. Comparte las gráficas de etapa de ciclo de vida y estado del contacto para añadir los indicadores y la lectura ejecutiva comercial.' : 'Por ahora no se ha recibido un corte de HubSpot para este período.'}</p>
+    <span className="mini-tag">{month === '2026-12' ? 'DICIEMBRE 2026 · PENDIENTE' : 'SIN DATOS'}</span>
     <button className="primary" onClick={onNavigate}>Ver conexiones ↗</button>
   </section>;
 

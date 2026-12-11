@@ -3,6 +3,7 @@ import type { Overview, Provider, ReportView, ReportRowItem, ConnectionStatus, C
 import { projects, providerLabels, type ProjectId } from '../shared/projects';
 import { getOverview } from './lib/api';
 import { money, number } from './lib/historical';
+import { SyncStatus } from './components/SyncStatus';
 import { Consolidated } from './components/Consolidated';
 import { AuroraBackground } from './components/AuroraBackground';
 import { HubspotReport } from './components/HubspotReport';
@@ -14,15 +15,21 @@ import { AnimatedValue, MotionEnabledContext } from './components/AnimatedValue'
 
 type View = 'summary' | Provider | 'connections';
 
+function getLivePeriodLabel(): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return `01 — ${today.slice(8)} DIC, ${today.slice(0, 4)}`;
+}
+
 export function App() {
   const [projectId, setProject] = useState<ProjectId>('pekin');
   const [view, setView] = useState<View>('summary');
-  const [mode, setMode] = useState<'historical' | 'october' | 'november'>('november');
+  const [mode, setMode] = useState<'historical' | 'october' | 'november' | 'live'>('live');
   const [objective, setObjective] = useState<string>('leads');
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState('');
   const [showConsolidated, setShowConsolidated] = useState(true);
   const [consolidatedOverviews, setConsolidatedOverviews] = useState<Overview[]>([]);
+  const [refreshRevision, setRefreshRevision] = useState(0);
   const [systemReducedMotion, setSystemReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [motionPreference, setMotionPreference] = useState<'on' | 'off' | null>(() => {
     try {
@@ -36,7 +43,7 @@ export function App() {
   const previousMotionEnabled = useRef(animationsEnabled);
 
   const project = projects.find(item => item.id === projectId)!;
-  const selectedMonth = mode === 'historical' ? '2026-09' : mode === 'october' ? '2026-10' : '2026-11';
+  const selectedMonth = mode === 'historical' ? '2026-09' : mode === 'october' ? '2026-10' : mode === 'november' ? '2026-11' : '2026-12';
   const hubspotSnapshot = selectedMonth === '2026-10' ? pekinHubspotOctober : selectedMonth === '2026-11' ? pekinHubspotNovember : null;
   const hubspotCutoffDay = Number(hubspotSnapshot?.through.slice(-2) || 0);
 
@@ -75,7 +82,7 @@ export function App() {
         }
       });
     return () => controller.abort();
-  }, [projectId, mode, showConsolidated]);
+  }, [projectId, mode, showConsolidated, refreshRevision]);
 
   useEffect(() => {
     if (!showConsolidated) return;
@@ -86,7 +93,7 @@ export function App() {
       .then(results => { if (!controller.signal.aborted) setConsolidatedOverviews(results); })
       .catch(() => { if (!controller.signal.aborted) setError('No se pudo cargar el consolidado de las tres marcas.'); });
     return () => controller.abort();
-  }, [showConsolidated, mode]);
+  }, [showConsolidated, mode, refreshRevision]);
 
   function selectProject(id: ProjectId) {
     setProject(id);
@@ -172,10 +179,11 @@ export function App() {
               <option value="historical">Informe histórico · septiembre 2026</option>
               <option value="october">Informe histórico · octubre 2026</option>
               <option value="november">Informe histórico · noviembre 2026</option>
+              <option value="live">Diciembre 2026 · acumulado al día</option>
             </select>
             <span>
               America/Bogota ·{' '}
-              {mode === 'historical' ? '01 — 30 SEP, 2026' : mode === 'october' ? '01 — 31 OCT, 2026' : view === 'hubspot' ? `01 — ${hubspotCutoffDay} NOV, 2026` : '01 — 30 NOV, 2026'}
+              {mode === 'historical' ? '01 — 30 SEP, 2026' : mode === 'october' ? '01 — 31 OCT, 2026' : mode === 'november' ? '01 — 30 NOV, 2026' : getLivePeriodLabel()}
             </span>
             <button type="button" className="motion-toggle" aria-pressed={animationsEnabled} onClick={toggleAnimations}>
               {animationsEnabled ? 'Animaciones activadas' : 'Activar animaciones'}
@@ -185,6 +193,13 @@ export function App() {
         </header>
 
         <main id="dashboard">
+          {!showConsolidated && view !== 'hubspot' && mode === 'live' && <SyncStatus
+            key={`${projectId}-${mode}`}
+            projectId={projectId}
+            month={selectedMonth}
+            sync={overview?.projectId === projectId ? overview.sync : undefined}
+            onUpdated={() => setRefreshRevision(value => value + 1)}
+          />}
           {showConsolidated ? <Consolidated overviews={consolidatedOverviews} month={selectedMonth} loading={!error && consolidatedOverviews.length === 0} error={error} /> : <>
 
           <section className="project-header">
@@ -225,7 +240,7 @@ export function App() {
                   ? `HUBSPOT · CORTE ${hubspotCutoffDay} ${mode === 'october' ? 'OCTUBRE' : 'NOVIEMBRE'} 2026`
                   : mode === 'historical'
                   ? 'INFORME HISTÓRICO · SEPTIEMBRE 2026'
-                  : mode === 'october' ? 'INFORME HISTÓRICO · OCTUBRE 2026' : 'INFORME HISTÓRICO · NOVIEMBRE 2026'}
+                  : mode === 'october' ? 'INFORME HISTÓRICO · OCTUBRE 2026' : mode === 'november' ? 'INFORME HISTÓRICO · NOVIEMBRE 2026' : view === 'hubspot' ? 'HUBSPOT · PENDIENTE DICIEMBRE 2026' : 'MES EN CURSO · DICIEMBRE 2026 (AL DÍA)'}
               </span>
               <p>
                 {view === 'hubspot' && hubspotSnapshot
@@ -233,7 +248,9 @@ export function App() {
                   : mode === 'historical'
                   ? 'Corte mensual consolidado (01 al 30 de septiembre de 2026) con Meta Ads, Google Ads y metas registradas.'
                   : mode === 'october' ? 'Corte mensual consolidado (01 al 31 de octubre de 2026) con métricas de Meta Ads y metas del Flow de octubre.'
-                  : 'Corte mensual consolidado (01 al 30 de noviembre de 2026) con métricas de Meta Ads y metas por campaña del Flow de noviembre. El cierre de HubSpot de Pekín se muestra por separado.'}
+                  : mode === 'november' ? 'Corte mensual consolidado (01 al 30 de noviembre de 2026) con métricas de Meta Ads y metas por campaña del Flow de noviembre. El cierre de HubSpot de Pekín se muestra por separado.'
+                  : view === 'hubspot' ? 'Los datos de HubSpot de diciembre para Pekín se añadirán cuando se comparta el primer corte.'
+                  : 'Métricas de Meta Ads acumuladas desde el 01 de diciembre hasta el último corte sincronizado, comparadas con las metas del Flow de diciembre. HubSpot de Pekín está pendiente.'}
               </p>
             </div>
           )}
@@ -367,7 +384,8 @@ export function App() {
                     : mode === 'historical'
                     ? 'Fuente: Meta Ads Graph API + Flow de Metas Septiembre 2026'
                     : mode === 'october' ? 'Fuente: Meta Ads Graph API · Corte mensual del 01 al 31 de octubre · Metas: Flow octubre 2026'
-                    : 'Fuente: Meta Ads Graph API · Corte mensual del 01 al 30 de noviembre · Metas: Flow noviembre 2026'
+                    : mode === 'november' ? 'Fuente: Meta Ads Graph API · Corte mensual del 01 al 30 de noviembre · Metas: Flow noviembre 2026'
+                    : 'Fuente: Meta Ads Graph API · Acumulado desde el 01 de diciembre hasta el último corte sincronizado · Metas: Flow diciembre 2026'
                 }
               />
 
@@ -401,7 +419,7 @@ export function App() {
               {showConsolidated ? 'Consolidado Kinku' : project.name} ·{' '}
               {mode === 'historical'
                 ? 'Histórico septiembre 2026'
-                : mode === 'october' ? 'Histórico octubre 2026' : 'Histórico noviembre 2026'}
+                : mode === 'october' ? 'Histórico octubre 2026' : mode === 'november' ? 'Histórico noviembre 2026' : 'Diciembre 2026 · acumulado al día'}
             </span>
           </footer>
         </main>
@@ -723,7 +741,7 @@ function GoogleReport({
   connection?: ConnectionStatus;
   campaigns: CampaignMetrics[];
   month: string;
-  mode: 'historical' | 'october' | 'november';
+  mode: 'historical' | 'october' | 'november' | 'live';
   onNavigate: () => void;
 }) {
   const isError = connection?.state === 'error';

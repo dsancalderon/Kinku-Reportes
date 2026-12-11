@@ -13,6 +13,7 @@ import { classifyCampaignLine, getObjectiveForLine } from './integrations/meta.j
 import { checkGoogleAdsStatus } from './integrations/google.js';
 import { octoberTargets } from '../data/flows/octubre-2026.js';
 import { novemberTargets } from '../data/flows/noviembre-2026.js';
+import { decemberTargets } from '../data/flows/diciembre-2026.js';
 
 const money = (val: number | null) =>
   val === null || val === undefined || isNaN(val)
@@ -33,7 +34,12 @@ export function resolveCampaignLine(
     && targets.some(target => target.channel === 'meta' && target.lineName === 'RECONOCIMIENTO')) {
     return 'RECONOCIMIENTO';
   }
-  if (projectId === 'metriku' && targets.some(target => target.month === '2026-11')) {
+  if (projectId === 'pekin' && targets.some(target => target.month === '2026-12')) {
+    if (/APARTAESTUDIOS/i.test(camp.name) || /INVERSIONISTA\s+Y\s+VIVIENDA/i.test(camp.name)) {
+      return 'APARTAESTUDIOS INVERSIONISTA+VIVIENDA';
+    }
+  }
+  if (projectId === 'metriku' && targets.some(target => target.month === '2026-11' || target.month === '2026-12')) {
     if (/ARRENDATARIO.*APTO 601/i.test(camp.name)) return 'ARRENDATARIOS APTO 601';
     if (/ARRENDATARIO.*APTO 6 MILLONES/i.test(camp.name)) return 'ARRENDATARIOS APTO 6 MILLONES';
     if (/FINCA.*(BETICA|BÉTICA|VILLAVICENCIO)/i.test(camp.name)) return 'FINCA VILLAVICENCIO';
@@ -65,11 +71,11 @@ export function mergeMonthlyTargets(databaseTargets: MonthlyTarget[], configured
 
 export async function getOverviewData(
   projectId: ProjectId,
-  selectedMonth: string = '2026-11'
+  selectedMonth: string = '2026-12'
 ): Promise<Overview> {
   const baseConnections = getConnections(projectId);
   const supabase = getSupabase();
-  const configuredTargets = (selectedMonth === '2026-10' ? octoberTargets : selectedMonth === '2026-11' ? novemberTargets : [])
+  const configuredTargets = (selectedMonth === '2026-10' ? octoberTargets : selectedMonth === '2026-11' ? novemberTargets : selectedMonth === '2026-12' ? decemberTargets : [])
     .filter(target => target.projectId === projectId);
 
   if (!supabase) {
